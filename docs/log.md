@@ -11,6 +11,23 @@ timestamp: 2026-08-07T00:00:00Z
 
 Curated history, newest first. Release notes live in GitHub Releases.
 
+## 2026-12-17
+- Added the core `otlpexporter` (v0.118.0, the same core version as the rest of the build) so a collector
+  running this image can forward a copy of what it writes, Kubernetes objects as logs and cluster metrics,
+  to another collector over OTLP/gRPC. The image still has no OTLP receiver: it sends OTLP, it does not
+  accept it. No other component or version changed. The build links five more modules (`configgrpc`,
+  `confignet`, `otelgrpc`, `go-grpc-compression`, the exporter itself), and the `replaces` floors hold.
+- Raised the `golang.org/x/net` floor from v0.62.0 to v0.64.0, which clears GO-2026-7052 and GO-2026-7051
+  (CPU exhaustion in `net/http2` trailer forwarding and in IDNA processing). It is carried the way the
+  v0.62.0 floor was, as the `// indirect` requirement in the four local modules' `go.mod`, not in `replaces:`
+  (those modules sit in the generated build's graph, so their requirement holds there). `x/sys`, `x/text`,
+  `x/term` and, in one module, `x/crypto` moved with it. Drop the floor when a collector core bump
+  brings x/net v0.64.0 or later on its own.
+- GO-2026-7058 remains: unbounded zstd decoder window in `configgrpc` and `confighttp` `ServerConfig`. It is
+  fixed only in those modules at v1.71.0, which belongs to a newer collector core, so it needs a core bump,
+  which is a separate change. It was already present for `confighttp` before the exporter; the exporter adds
+  `configgrpc` as a second module under the same advisory.
+
 ## 2026-11-24
 - `k8sobjectsreceiver` no longer stops for good when one list fails. Restarting a watch lists first, and
   upstream v0.118.0 ended the loop on that list's error, so an API server restart at the wrong moment

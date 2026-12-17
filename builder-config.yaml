@@ -35,6 +35,9 @@ exporters:
   - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/exporter/clickhouseexporter v0.118.0
     path: ./clickhouseexporter
   - gomod: go.opentelemetry.io/collector/exporter/debugexporter v0.118.0
+  # Core OTLP/gRPC exporter: forwards a copy of what this collector writes to another collector
+  # over OTLP. The image has no OTLP receiver, so it only sends; it does not accept OTLP.
+  - gomod: go.opentelemetry.io/collector/exporter/otlpexporter v0.118.0
 
 extensions:
   - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/healthcheckextension v0.118.0

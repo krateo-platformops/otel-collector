@@ -28,7 +28,8 @@ k8sobjectsreceiver → memory_limiter → k8sattributes → resource →       c
 (K8s events,         compositionresolver → batch                       (→ ClickHouse)
  watch mode)                                                            debugexporter
 k8sclusterreceiver                                                      (debug)
-(cluster metrics)
+(cluster metrics)                                                       otlpexporter
+                                                                        (→ another collector)
 ```
 
 `k8sobjectsreceiver` and `clickhouseexporter` are the in-repo patched forks of the upstream
