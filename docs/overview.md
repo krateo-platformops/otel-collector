@@ -63,7 +63,8 @@ config the chart supplies (declaring an uncompiled type crashes the collector at
 | **processor** | **`compositionresolver`** | **`builder-config.yaml:26-27` (local `./compositionresolver`)** | **custom: stamps `krateo.io/composition-id`** |
 | exporter | `clickhouseexporter` | `builder-config.yaml:35-36` (local `./clickhouseexporter`) | the ingestion sink → ClickHouse — **krateo-patched fork** |
 | exporter | `debugexporter` | `builder-config.yaml:37` | debug/stdout |
-| extension | `healthcheckextension` | `builder-config.yaml:39` | health endpoint |
+| exporter | `otlpexporter` | `builder-config.yaml:40` | core OTLP/gRPC exporter: forwards a copy of what the collector writes to another collector. The image has no OTLP receiver, so it sends only |
+| extension | `healthcheckextension` | `builder-config.yaml:43` | health endpoint |
 
 ---
 
@@ -76,6 +77,8 @@ k8sobjectsreceiver → memory_limiter → k8sattributes → resource →       c
 (K8s events,         compositionresolver → transform → batch           (→ ClickHouse)
  watch mode)                                                            debugexporter
 k8sclusterreceiver                                                      (debug)
+k8sclusterreceiver                                                      otlpexporter
+k8sclusterreceiver                                                      (→ another collector)
 (cluster metrics)
 ```
 

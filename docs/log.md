@@ -11,6 +11,13 @@ timestamp: 2026-08-07T00:00:00Z
 
 Curated history, newest first. Release notes live in GitHub Releases.
 
+## 2026-12-17
+- Added the core `otlpexporter` (v0.118.0, the same core version as the rest of the build) so a collector
+  running this image can forward a copy of what it writes, Kubernetes objects as logs and cluster metrics,
+  to another collector over OTLP/gRPC. The image still has no OTLP receiver: it sends OTLP, it does not
+  accept it. No other component or version changed. The build links five more modules (`configgrpc`,
+  `confignet`, `otelgrpc`, `go-grpc-compression`, the exporter itself), and the `replaces` floors hold.
+
 ## 2026-11-24
 - `k8sobjectsreceiver` no longer stops for good when one list fails. Restarting a watch lists first, and
   upstream v0.118.0 ended the loop on that list's error, so an API server restart at the wrong moment
