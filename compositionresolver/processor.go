@@ -56,6 +56,9 @@ type compositionResolverProcessor struct {
 	lastMapperReset time.Time
 
 	stopEvict chan struct{}
+
+	// #23 — failed resolutions, counted by cause and logged at Info (throttled).
+	failures *failureStats
 }
 
 func newProcessor(logger *zap.Logger, cfg *Config) *compositionResolverProcessor {
@@ -64,6 +67,7 @@ func newProcessor(logger *zap.Logger, cfg *Config) *compositionResolverProcessor
 		config:    cfg,
 		cache:     make(map[string]cacheEntry),
 		stopEvict: make(chan struct{}),
+		failures:  newFailureStats(),
 	}
 }
 
@@ -271,7 +275,7 @@ func (p *compositionResolverProcessor) cacheResult(uid string, res resolution) {
 // krateo-057, composition event correlation went to 0% within ~10h of the pod
 // starting and stayed there for days (2,077 consecutive unlabelled events before
 // a restart, 53/53 labelled after), with no log output because both failure
-// paths are Debug and the collector runs at Info (#23).
+// paths were Debug and the collector runs at Info (#23; they are now Info, throttled, and counted).
 //
 // THROTTLED, because a reset is a full re-discovery. Events legitimately
 // reference kinds this cluster does not serve, and resetting per event would
@@ -330,7 +334,7 @@ func (p *compositionResolverProcessor) resolveFromK8s(ctx context.Context, ref i
 		mapping, err = p.mapper.RESTMapping(gvk.GroupKind(), gvk.Version)
 	}
 	if err != nil {
-		p.logger.Debug("REST mapping not found",
+		p.logFailure(causeNoMapping, "could not resolve an event's object: REST mapping not found",
 			zap.String("kind", ref.Kind),
 			zap.String("apiVersion", ref.APIVersion),
 			zap.Error(err))
@@ -346,7 +350,7 @@ func (p *compositionResolverProcessor) resolveFromK8s(ctx context.Context, ref i
 
 	obj, err := ri.Get(ctx, ref.Name, metav1.GetOptions{})
 	if err != nil {
-		p.logger.Debug("failed to GET involvedObject",
+		p.logFailure(causeOfGet(err), "could not resolve an event's object: GET failed",
 			zap.String("kind", ref.Kind),
 			zap.String("name", ref.Name),
 			zap.String("namespace", ref.Namespace),
