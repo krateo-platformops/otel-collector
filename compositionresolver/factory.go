@@ -38,6 +38,9 @@ func createLogsProcessor(
 ) (processor.Logs, error) {
 	pCfg := cfg.(*Config)
 	p := newProcessor(set.Logger, pCfg)
+	if err := p.failures.register(set.TelemetrySettings.MeterProvider); err != nil {
+		return nil, err
+	}
 
 	return processorhelper.NewLogs(
 		ctx, set, cfg, nextConsumer, p.processLogs,
